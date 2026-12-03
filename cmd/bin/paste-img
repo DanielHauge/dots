@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+
+#> Save a clipboard image to PATH or a timestamped file in the current directory.
+
+set -euo pipefail
+IFS=$'\n\t'
+
+usage() {
+    printf 'Usage: paste-img [PATH]\nSave clipboard image bytes without conversion; never overwrite a file.\n'
+}
+
+fail() {
+    printf 'paste-img: %s\n' "$*" >&2
+    exit 1
+}
+
+if [[ $# = 1 && $1 = --help ]]; then
+    usage
+    exit 0
+fi
+if [[ $# -gt 1 || ( $# = 1 && ( -z $1 || $1 = -* ) ) ]]; then
+    usage >&2
+    exit 1
+fi
+command -v wl-paste >/dev/null 2>&1 || fail 'wl-paste is required (wl-clipboard).'
+types=$(wl-paste --list-types) || fail 'could not read clipboard types.'
+mime=
+while IFS= read -r type; do
+    [[ $type =~ ^image/([[:alnum:]][[:alnum:].+_-]*)$ ]] || continue
+    if [[ -z $mime || $type = image/png ]]; then
+        mime=$type
+    fi
+    [[ $type != image/png ]] || break
+done <<<"$types"
+[[ -n $mime ]] || fail 'clipboard contains no usable image.'
+
+extension=${mime#image/}
+case $extension in
+    jpeg) extension=jpg ;;
+    svg+xml) extension=svg ;;
+    x-icon|vnd.microsoft.icon) extension=ico ;;
+esac
+path=${1:-"$(date +%Y-%m-%d_%H-%M-%S).$extension"}
+[[ $path != */ ]] || fail "PATH must be a filename: $path"
+[[ ! -e $path && ! -L $path ]] || fail "destination already exists: $path"
+parent=.
+if [[ $path = */* ]]; then
+    parent=${path%/*}
+    parent=${parent:-/}
+fi
+[[ -d $parent ]] || fail "parent directory does not exist: $parent"
+
+temp=$(mktemp -- "$parent/.paste-img.XXXXXX") || fail "could not create temporary file in: $parent"
+trap 'rm -f -- "$temp"' EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+wl-paste --no-newline --type "$mime" >"$temp" || fail 'could not read clipboard image.'
+[[ -s $temp ]] || fail 'clipboard image is empty.'
+# A hard link publishes complete bytes atomically and refuses any existing entry.
+ln -T -- "$temp" "$path" || fail "could not save image (destination must not exist): $path"
+printf '%s\n' "$path"
