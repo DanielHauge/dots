@@ -12,10 +12,11 @@ local editor = "nvim"
 local browser = "firefox"
 
 hl.on("hyprland.start", function()
-	hl.exec_cmd("waybar")
+	hl.exec_cmd('sh "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/start-topbar.sh" auto')
 	hl.exec_cmd("discord")
 	hl.exec_cmd("udiskie")
-	hl.exec_cmd("waypaper --random --fill fill --folder /mnt/nas/wallpapers/")
+	-- Pick NAS wallpapers manually so login doesn't wake the NAS mount.
+	-- hl.exec_cmd("waypaper --random --fill fill --folder /mnt/nas/wallpapers/")
 	hl.exec_cmd("nm-applet")
 	hl.exec_cmd("walker --gapplication-service")
 	hl.exec_cmd("elephant")

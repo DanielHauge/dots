@@ -78,7 +78,8 @@ qt5-wayland          # Qt5 Wayland support
 qt6-wayland          # Qt6 Wayland support
 polkit-kde-agent     # authentication popups
 swaync               # notification daemon
-waybar               # status bar
+# waybar               # status bar
+quickshell           # replacement of waybar
 kitty                # terminal emulator
 slurp             # Wayland region selector
 swappy            # screenshot editor
