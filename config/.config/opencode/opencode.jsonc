@@ -504,7 +504,8 @@
     "$schema": "https://opencode.ai/config.json",
     "plugins": [
         "./plugins/ponytail",
-        "oh-my-opencode-slim"
+        "oh-my-opencode-slim",
+        "./plugins/context-budget"
     ],
     "lsp": false,
     "mcp": {
@@ -536,6 +537,9 @@
     },
     "compaction": {
         "auto": true,
-        "buffer": 120000
+        "buffer": "10%",
+        "keep": {
+            "tokens": 30000
+        }
     }
 }
